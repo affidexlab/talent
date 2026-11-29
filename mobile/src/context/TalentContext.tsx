@@ -107,7 +107,7 @@ export const TalentProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [isLoadingSession, setIsLoadingSession] = useState(true);
   const [showQuickTour, setShowQuickTour] = useState(false);
 
-  const loadUserData = async (userId: string, userEmail?: string) => {
+  const loadUserData = async (userId: string, userEmail?: string, metaFullName?: string) => {
     if (!supabase) return;
     const { data: row } = await supabase
       .from('talent_profiles')
@@ -128,23 +128,23 @@ export const TalentProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       .order('created_at', { ascending: false });
 
     if (row) {
-      setProfile({
-        fullName: row.full_name || '',
-        email: row.email || userEmail || '',
-        countryCode: row.country_code || '+234',
-        phoneNumber: row.phone_number || '',
-        country: row.country || 'Nigeria',
-        city: row.city || '',
-        timezone: row.timezone || 'WAT (UTC+1)',
-        track: (row.track as TrackType) || 'Tech & Engineering',
-        primaryRole: row.primary_role || '',
-        openToRoles: row.open_to_roles || [],
-        sectorsWorked: row.sectors_worked || [],
-        professionalSummary: row.professional_summary || '',
-        linkedinUrl: row.linkedin_url || '',
-        portfolioUrl: row.portfolio_url || '',
-        cvFileName: row.cv_file_name || '',
-        cvFileUrl: row.cv_file_url || '',
+      setProfile((prev) => ({
+        fullName: row.full_name || metaFullName || prev.fullName || '',
+        email: row.email || userEmail || prev.email || '',
+        countryCode: row.country_code || prev.countryCode || '+234',
+        phoneNumber: row.phone_number || prev.phoneNumber || '',
+        country: row.country || prev.country || 'Nigeria',
+        city: row.city || prev.city || '',
+        timezone: row.timezone || prev.timezone || 'WAT (UTC+1)',
+        track: (row.track as TrackType) || prev.track || 'Tech & Engineering',
+        primaryRole: row.primary_role || prev.primaryRole || '',
+        openToRoles: row.open_to_roles || prev.openToRoles || [],
+        sectorsWorked: row.sectors_worked || prev.sectorsWorked || [],
+        professionalSummary: row.professional_summary || prev.professionalSummary || '',
+        linkedinUrl: row.linkedin_url || prev.linkedinUrl || '',
+        portfolioUrl: row.portfolio_url || prev.portfolioUrl || '',
+        cvFileName: row.cv_file_name || prev.cvFileName || '',
+        cvFileUrl: row.cv_file_url || prev.cvFileUrl || '',
         credentials: (creds || []).map((c: any) => ({
           id: c.id,
           title: c.title,
@@ -158,9 +158,13 @@ export const TalentProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         pushAlerts: row.push_alerts ?? true,
         whatsappAlerts: row.whatsapp_alerts ?? true,
         emailAlerts: row.email_alerts ?? true,
-      });
-    } else if (userEmail) {
-      setProfile((prev) => ({ ...prev, email: userEmail }));
+      }));
+    } else {
+      setProfile((prev) => ({
+        ...prev,
+        fullName: prev.fullName || metaFullName || '',
+        email: prev.email || userEmail || '',
+      }));
     }
 
     setMatches(
@@ -186,7 +190,11 @@ export const TalentProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
       const { data } = await supabase.auth.getSession();
       if (data.session?.user && mounted) {
-        await loadUserData(data.session.user.id, data.session.user.email);
+        await loadUserData(
+          data.session.user.id,
+          data.session.user.email,
+          data.session.user.user_metadata?.full_name
+        );
         setIsAuthenticated(true);
       }
       if (mounted) setIsLoadingSession(false);
@@ -196,7 +204,11 @@ export const TalentProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (!supabase) return;
     const { data: sub } = supabase.auth.onAuthStateChange(async (_event, session) => {
       if (session?.user) {
-        await loadUserData(session.user.id, session.user.email);
+        await loadUserData(
+          session.user.id,
+          session.user.email,
+          session.user.user_metadata?.full_name
+        );
       } else {
         setIsAuthenticated(false);
         setProfile(EMPTY_PROFILE);
@@ -267,7 +279,11 @@ export const TalentProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     });
     if (error) return { ok: false, error: error.message };
     if (!data.session?.user) return { ok: false, error: 'Unable to start session.' };
-    await loadUserData(data.session.user.id, data.session.user.email);
+    await loadUserData(
+      data.session.user.id,
+      data.session.user.email,
+      data.session.user.user_metadata?.full_name
+    );
     setIsAuthenticated(true);
     return { ok: true };
   };
@@ -310,9 +326,15 @@ export const TalentProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       return { ok: false, error: 'Please verify your email and sign in first.' };
     }
 
+    const resolvedName =
+      profile.fullName.trim() ||
+      (userData.user.user_metadata?.full_name as string) ||
+      (profile.email || userData.user.email || '').split('@')[0] ||
+      '';
+
     const { error } = await supabase.from('talent_profiles').upsert({
       id: userData.user.id,
-      full_name: profile.fullName.trim(),
+      full_name: resolvedName,
       email: (profile.email || userData.user.email || '').trim().toLowerCase(),
       country_code: profile.countryCode,
       phone_number: profile.phoneNumber.trim(),

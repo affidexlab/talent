@@ -64,6 +64,20 @@ export const ProfileSettingsScreen: React.FC = () => {
           )}
 
           <View style={styles.field}>
+            <Text style={styles.label}>Full Legal Name</Text>
+            <TextInput
+              value={profile.fullName}
+              onChangeText={(v) => {
+                updateProfile({ fullName: v });
+                setSavedMsg('');
+              }}
+              placeholder="Enter your full name"
+              placeholderTextColor="#94A3B8"
+              style={styles.input}
+            />
+          </View>
+
+          <View style={styles.field}>
             <Text style={styles.label}>Primary Role Title</Text>
             <TextInput
               value={profile.primaryRole}

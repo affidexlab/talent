@@ -10,8 +10,10 @@ import { useTalent } from '../context/TalentContext';
 export const HomeDashboardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const { profile, matches, showQuickTour, setShowQuickTour } = useTalent();
 
-  const firstName = (profile.fullName || 'Talent').trim().split(' ')[0];
-  const initials = (profile.fullName || 'AT')
+  const rawName = (profile.fullName || '').trim();
+  const fallbackHandle = (profile.email || '').split('@')[0] || 'There';
+  const firstName = rawName ? rawName.split(/\s+/)[0] : fallbackHandle;
+  const initials = (rawName || fallbackHandle)
     .trim()
     .split(/\s+/)
     .slice(0, 2)
