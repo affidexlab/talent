@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import {
+  ActivityIndicator,
   Linking,
   Modal,
   ScrollView,
   StyleSheet,
   Switch,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -14,8 +16,24 @@ import { COLORS, SUPPORT_EMAIL } from '../constants/theme';
 import { useTalent } from '../context/TalentContext';
 
 export const ProfileSettingsScreen: React.FC = () => {
-  const { profile, updateProfile, signOut, setShowQuickTour } = useTalent();
+  const { profile, updateProfile, saveFullProfile, signOut, setShowQuickTour } = useTalent();
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [savedMsg, setSavedMsg] = useState('');
+  const [errMsg, setErrMsg] = useState('');
+
+  const handleSaveBio = async () => {
+    setSavedMsg('');
+    setErrMsg('');
+    setSaving(true);
+    const res = await saveFullProfile();
+    setSaving(false);
+    if (!res.ok) {
+      setErrMsg(res.error || 'Could not save profile changes.');
+    } else {
+      setSavedMsg('✓ Profile & Professional Summary saved!');
+    }
+  };
 
   const openDeletionEmail = () => {
     const subject = encodeURIComponent('Affidex Talent - Account & Data Deletion Request');
@@ -27,8 +45,84 @@ export const ProfileSettingsScreen: React.FC = () => {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <Text style={styles.heading}>Profile &amp; Availability</Text>
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <Text style={styles.heading}>Profile &amp; Settings</Text>
+
+        {/* Editable Professional Summary & Core Details */}
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Edit Professional Summary &amp; Role</Text>
+
+          {Boolean(savedMsg) && (
+            <View style={styles.okBox}>
+              <Text style={styles.okText}>{savedMsg}</Text>
+            </View>
+          )}
+          {Boolean(errMsg) && (
+            <View style={styles.errBox}>
+              <Text style={styles.errText}>⚠️ {errMsg}</Text>
+            </View>
+          )}
+
+          <View style={styles.field}>
+            <Text style={styles.label}>Primary Role Title</Text>
+            <TextInput
+              value={profile.primaryRole}
+              onChangeText={(v) => {
+                updateProfile({ primaryRole: v });
+                setSavedMsg('');
+              }}
+              placeholder="e.g. Senior Backend Engineer or Chartered Accountant"
+              placeholderTextColor="#94A3B8"
+              style={styles.input}
+            />
+          </View>
+
+          <View style={styles.field}>
+            <View style={styles.rowBetween}>
+              <Text style={styles.label}>Professional Summary / Bio</Text>
+              <Text style={styles.counter}>{profile.professionalSummary.length}/400</Text>
+            </View>
+            <TextInput
+              value={profile.professionalSummary}
+              onChangeText={(v) => {
+                updateProfile({ professionalSummary: v.slice(0, 400) });
+                setSavedMsg('');
+              }}
+              placeholder="Write 2–3 sentences about your experience, tools/certifications, and remote readiness..."
+              placeholderTextColor="#94A3B8"
+              multiline
+              numberOfLines={4}
+              textAlignVertical="top"
+              style={[styles.input, { minHeight: 96 }]}
+            />
+          </View>
+
+          <View style={styles.field}>
+            <Text style={styles.label}>City</Text>
+            <TextInput
+              value={profile.city}
+              onChangeText={(v) => {
+                updateProfile({ city: v });
+                setSavedMsg('');
+              }}
+              placeholder="e.g. Lagos, Abuja, Uyo, Accra"
+              placeholderTextColor="#94A3B8"
+              style={styles.input}
+            />
+          </View>
+
+          <TouchableOpacity
+            style={[styles.saveBtn, saving && { opacity: 0.7 }]}
+            onPress={handleSaveBio}
+            disabled={saving}
+          >
+            {saving ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
+              <Text style={styles.saveBtnText}>Save Profile Changes ✓</Text>
+            )}
+          </TouchableOpacity>
+        </View>
 
         {/* Availability Switch */}
         <View style={styles.cardRow}>
@@ -80,19 +174,13 @@ export const ProfileSettingsScreen: React.FC = () => {
             Signed in as {profile.email} ({profile.countryCode} {profile.phoneNumber})
           </Text>
 
-          <TouchableOpacity
-            style={styles.actionRow}
-            onPress={() => setShowQuickTour(true)}
-          >
+          <TouchableOpacity style={styles.actionRow} onPress={() => setShowQuickTour(true)}>
             <Text style={{ color: '#0284C7', fontSize: 13.5, fontWeight: '800' }}>
               Replay Quick Tour →
             </Text>
           </TouchableOpacity>
 
-          <TouchableOpacity
-            style={styles.actionRow}
-            onPress={() => setDeleteModalOpen(true)}
-          >
+          <TouchableOpacity style={styles.actionRow} onPress={() => setDeleteModalOpen(true)}>
             <Text style={styles.deleteText}>Delete Account &amp; Data →</Text>
           </TouchableOpacity>
 
@@ -102,7 +190,6 @@ export const ProfileSettingsScreen: React.FC = () => {
         </View>
       </ScrollView>
 
-      {/* Play Store Compliant Account Deletion Modal -> mailto:hello@affidexglobal.com */}
       <Modal
         visible={deleteModalOpen}
         transparent
@@ -137,7 +224,7 @@ export const ProfileSettingsScreen: React.FC = () => {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.bg },
-  scroll: { padding: 20, gap: 14 },
+  scroll: { padding: 20, gap: 14, paddingBottom: 36 },
   heading: { fontSize: 22, fontWeight: '800', color: COLORS.text },
   cardRow: {
     flexDirection: 'row',
@@ -156,12 +243,50 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 10,
   },
-  cardTitle: { fontSize: 14, fontWeight: '800', color: COLORS.text },
+  cardTitle: { fontSize: 14.5, fontWeight: '800', color: COLORS.text },
   cardSub: { fontSize: 12, color: COLORS.muted, marginTop: 2 },
+  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  field: { gap: 4 },
+  label: { fontSize: 12, fontWeight: '700', color: '#475569' },
+  counter: { fontSize: 11, color: '#94A3B8', fontWeight: '600' },
+  input: {
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 13,
+    paddingHorizontal: 13,
+    paddingVertical: 11,
+    fontSize: 13.5,
+    color: COLORS.text,
+  },
+  saveBtn: {
+    backgroundColor: COLORS.navy,
+    paddingVertical: 13,
+    borderRadius: 13,
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  saveBtnText: { color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' },
+  okBox: {
+    backgroundColor: '#ECFDF5',
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    borderRadius: 10,
+    padding: 10,
+  },
+  okText: { color: '#047857', fontSize: 12, fontWeight: '700' },
+  errBox: {
+    backgroundColor: '#FFF1F2',
+    borderWidth: 1,
+    borderColor: '#FECDD3',
+    borderRadius: 10,
+    padding: 10,
+  },
+  errText: { color: '#BE123C', fontSize: 12, fontWeight: '700' },
   toggleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   toggleLabel: { fontSize: 13, color: '#334155', fontWeight: '600' },
   infoText: { fontSize: 12, color: COLORS.muted },
-  actionRow: { paddingVertical: 8 },
+  actionRow: { paddingVertical: 6 },
   deleteText: { color: COLORS.rose, fontSize: 13.5, fontWeight: '800' },
   signOutBtn: {
     marginTop: 4,
