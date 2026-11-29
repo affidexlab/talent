@@ -112,18 +112,18 @@ export const ForgotPasswordScreen: React.FC<{ navigation: any }> = ({ navigation
             </View>
 
             <View style={styles.field}>
-              <Text style={styles.label}>6-Digit OTP Code</Text>
+              <Text style={styles.label}>Verification Code (OTP)</Text>
               <TextInput
                 value={otp}
                 onChangeText={(v) => {
-                  setOtp(v.replace(/[^0-9]/g, '').slice(0, 6));
+                  setOtp(v.replace(/[^0-9]/g, '').slice(0, 8));
                   setError('');
                 }}
-                placeholder="000000"
+                placeholder="Enter code"
                 placeholderTextColor="#94A3B8"
                 keyboardType="number-pad"
-                maxLength={6}
-                style={[styles.input, { letterSpacing: 8, fontWeight: '800', textAlign: 'center' }]}
+                maxLength={8}
+                style={[styles.input, { letterSpacing: 6, fontWeight: '800', textAlign: 'center' }]}
               />
             </View>
 

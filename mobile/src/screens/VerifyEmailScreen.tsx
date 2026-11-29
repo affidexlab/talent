@@ -34,7 +34,7 @@ export const VerifyEmailScreen: React.FC<{ navigation: any; route: any }> = ({
     setError('');
     setInfo('');
     if (otp.trim().length < 6) {
-      setError('Please enter the 6-digit verification code sent to your email.');
+      setError('Please enter the verification code sent to your email.');
       return;
     }
     setLoading(true);
@@ -80,7 +80,7 @@ export const VerifyEmailScreen: React.FC<{ navigation: any; route: any }> = ({
 
         <Text style={styles.heading}>Verify Your Email</Text>
         <Text style={styles.sub}>
-          We sent a 6-digit OTP verification code to{' '}
+          We sent a verification code to{' '}
           <Text style={{ fontWeight: '800', color: COLORS.navy }}>{targetEmail}</Text>. Enter it
           below to secure your account.
         </Text>
@@ -100,13 +100,13 @@ export const VerifyEmailScreen: React.FC<{ navigation: any; route: any }> = ({
         <TextInput
           value={otp}
           onChangeText={(v) => {
-            setOtp(v.replace(/[^0-9]/g, '').slice(0, 6));
+            setOtp(v.replace(/[^0-9]/g, '').slice(0, 8));
             setError('');
           }}
-          placeholder="000000"
+          placeholder="Enter code"
           placeholderTextColor="#94A3B8"
           keyboardType="number-pad"
-          maxLength={6}
+          maxLength={8}
           style={styles.otpInput}
         />
 
