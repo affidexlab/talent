@@ -1,0 +1,35 @@
+{
+  "expo": {
+    "name": "Affidex Talent",
+    "slug": "affidex-talent",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#08223D"
+    },
+    "android": {
+      "package": "com.affidexglobal.talent",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#08223D"
+      },
+      "permissions": [
+        "INTERNET",
+        "READ_EXTERNAL_STORAGE"
+      ]
+    },
+    "plugins": [
+      "expo-document-picker"
+    ],
+    "extra": {
+      "website": "https://affidexglobal.com",
+      "supportEmail": "hello@affidexglobal.com"
+    }
+  }
+}

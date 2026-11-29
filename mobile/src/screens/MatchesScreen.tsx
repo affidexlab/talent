@@ -1,0 +1,123 @@
+import React from 'react';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { COLORS } from '../constants/theme';
+import { useTalent } from '../context/TalentContext';
+
+export const MatchesScreen: React.FC = () => {
+  const { matches, respondToMatch } = useTalent();
+
+  return (
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <ScrollView contentContainerStyle={styles.scroll}>
+        <Text style={styles.kicker}>MATCHED FOR YOU</Text>
+        <Text style={styles.heading}>Employer Opportunities</Text>
+        <Text style={styles.sub}>
+          Curated global roles from verified startups hiring via affidexglobal.com.
+        </Text>
+
+        {matches.map((m) => (
+          <View key={m.id} style={styles.card}>
+            <View style={styles.topRow}>
+              <View style={styles.matchPill}>
+                <Text style={styles.matchPillText}>{m.matchPercentage}% Match</Text>
+              </View>
+              <Text style={styles.location}>{m.clientLocation}</Text>
+            </View>
+
+            <Text style={styles.roleTitle}>{m.roleTitle}</Text>
+            <Text style={styles.clientLabel}>{m.clientLabel}</Text>
+            <Text style={styles.brief}>{m.roleBrief}</Text>
+
+            <View style={styles.tagsRow}>
+              <View style={styles.tag}>
+                <Text style={styles.tagText}>{m.compensationRange}</Text>
+              </View>
+              {m.tags.map((t) => (
+                <View key={t} style={styles.tag}>
+                  <Text style={styles.tagText}>{t}</Text>
+                </View>
+              ))}
+            </View>
+
+            {m.response === 'Accepted' ? (
+              <View style={styles.acceptedBanner}>
+                <Text style={styles.acceptedText}>
+                  ✓ Interview Invite Accepted — Affidex team will confirm your slot shortly.
+                </Text>
+              </View>
+            ) : (
+              <View style={styles.btnRow}>
+                <TouchableOpacity
+                  style={styles.acceptBtn}
+                  onPress={() => respondToMatch(m.id, 'Accepted')}
+                >
+                  <Text style={styles.acceptBtnText}>Accept Interview ✓</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.declineBtn}
+                  onPress={() => respondToMatch(m.id, 'Declined')}
+                >
+                  <Text style={styles.declineBtnText}>Pass</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+          </View>
+        ))}
+      </ScrollView>
+    </SafeAreaView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: COLORS.bg },
+  scroll: { padding: 20, gap: 14, paddingBottom: 30 },
+  kicker: { color: '#059669', fontSize: 11, fontWeight: '800', letterSpacing: 1 },
+  heading: { fontSize: 22, fontWeight: '800', color: COLORS.text },
+  sub: { fontSize: 13, color: COLORS.muted, marginBottom: 4 },
+  card: {
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: '#BAE6FD',
+    borderRadius: 20,
+    padding: 16,
+    gap: 8,
+    elevation: 2,
+  },
+  topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  matchPill: { backgroundColor: '#DCFCE7', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 99 },
+  matchPillText: { color: '#15803D', fontSize: 11, fontWeight: '800' },
+  location: { fontSize: 11.5, color: COLORS.muted, fontWeight: '600' },
+  roleTitle: { fontSize: 16, fontWeight: '800', color: COLORS.text, marginTop: 2 },
+  clientLabel: { fontSize: 12.5, color: '#0369A1', fontWeight: '700' },
+  brief: { fontSize: 12.5, color: '#475569', lineHeight: 18 },
+  tagsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
+  tag: { backgroundColor: '#F1F5F9', paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8 },
+  tagText: { fontSize: 11, fontWeight: '700', color: '#334155' },
+  btnRow: { flexDirection: 'row', gap: 10, marginTop: 8 },
+  acceptBtn: {
+    flex: 2,
+    backgroundColor: COLORS.navy,
+    paddingVertical: 12,
+    borderRadius: 13,
+    alignItems: 'center',
+  },
+  acceptBtnText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
+  declineBtn: {
+    flex: 1,
+    backgroundColor: '#F1F5F9',
+    paddingVertical: 12,
+    borderRadius: 13,
+    alignItems: 'center',
+  },
+  declineBtnText: { color: '#475569', fontSize: 13, fontWeight: '700' },
+  acceptedBanner: {
+    marginTop: 8,
+    backgroundColor: '#ECFDF5',
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    padding: 12,
+    borderRadius: 12,
+  },
+  acceptedText: { color: '#047857', fontSize: 12, fontWeight: '700' },
+});
