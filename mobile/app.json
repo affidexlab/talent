@@ -15,7 +15,6 @@
     },
     "android": {
       "package": "com.affidexglobal.talent",
-      "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#08223D"
@@ -26,7 +25,15 @@
       ]
     },
     "plugins": [
-      "expo-document-picker"
+      "expo-document-picker",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "kotlinVersion": "1.9.25"
+          }
+        }
+      ]
     ],
     "extra": {
       "website": "https://affidexglobal.com",
