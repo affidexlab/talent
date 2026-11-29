@@ -1,15 +1,58 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import {
+  ActivityIndicator,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { COLORS } from '../constants/theme';
 import { useTalent } from '../context/TalentContext';
 
 export const ForgotPasswordScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
-  const { signIn } = useTalent();
+  const { sendPasswordReset, verifyRecoveryAndReset } = useTalent();
   const [email, setEmail] = useState('');
   const [codeSent, setCodeSent] = useState(false);
   const [otp, setOtp] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleSend = async () => {
+    setError('');
+    if (!email.trim() || !email.includes('@')) {
+      setError('Please enter your registered email address.');
+      return;
+    }
+    setLoading(true);
+    const res = await sendPasswordReset(email);
+    setLoading(false);
+    if (!res.ok) {
+      setError(res.error || 'Could not send reset code.');
+      return;
+    }
+    setCodeSent(true);
+  };
+
+  const handleReset = async () => {
+    setError('');
+    if (otp.trim().length < 6) {
+      setError('Please enter the 6-digit verification code from your email.');
+      return;
+    }
+    if (newPassword.length < 8) {
+      setError('New password must be at least 8 characters.');
+      return;
+    }
+    setLoading(true);
+    const res = await verifyRecoveryAndReset(email, otp, newPassword);
+    setLoading(false);
+    if (!res.ok) {
+      setError(res.error || 'Invalid code or reset failed.');
+    }
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -23,14 +66,23 @@ export const ForgotPasswordScreen: React.FC<{ navigation: any }> = ({ navigation
         </View>
         <Text style={styles.heading}>Reset Your Password</Text>
         <Text style={styles.sub}>
-          Enter your registered email address and we’ll send a 6-digit verification code.
+          Enter your registered email address and we’ll send a 6-digit recovery code.
         </Text>
+
+        {Boolean(error) && (
+          <View style={styles.errorBox}>
+            <Text style={styles.errorText}>⚠️ {error}</Text>
+          </View>
+        )}
 
         <View style={styles.field}>
           <Text style={styles.label}>Registered Email Address</Text>
           <TextInput
             value={email}
-            onChangeText={setEmail}
+            onChangeText={(v) => {
+              setEmail(v);
+              setError('');
+            }}
             placeholder="you@example.com"
             placeholderTextColor="#94A3B8"
             keyboardType="email-address"
@@ -40,14 +92,22 @@ export const ForgotPasswordScreen: React.FC<{ navigation: any }> = ({ navigation
         </View>
 
         {!codeSent ? (
-          <TouchableOpacity style={styles.navyBtn} onPress={() => setCodeSent(true)}>
-            <Text style={styles.btnText}>Send 6-Digit Verification Code</Text>
+          <TouchableOpacity
+            style={[styles.navyBtn, loading && { opacity: 0.7 }]}
+            onPress={handleSend}
+            disabled={loading}
+          >
+            {loading ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
+              <Text style={styles.btnText}>Send 6-Digit Verification Code</Text>
+            )}
           </TouchableOpacity>
         ) : (
           <View style={styles.resetBox}>
             <View style={styles.sentBanner}>
               <Text style={styles.sentText}>
-                ✓ 6-digit code sent! Check your inbox or spam folder.
+                ✓ Verification code sent! Check your inbox or spam folder.
               </Text>
             </View>
 
@@ -55,20 +115,26 @@ export const ForgotPasswordScreen: React.FC<{ navigation: any }> = ({ navigation
               <Text style={styles.label}>6-Digit OTP Code</Text>
               <TextInput
                 value={otp}
-                onChangeText={setOtp}
-                placeholder="482915"
+                onChangeText={(v) => {
+                  setOtp(v.replace(/[^0-9]/g, '').slice(0, 6));
+                  setError('');
+                }}
+                placeholder="000000"
                 placeholderTextColor="#94A3B8"
                 keyboardType="number-pad"
                 maxLength={6}
-                style={[styles.input, { letterSpacing: 6, fontWeight: '800', textAlign: 'center' }]}
+                style={[styles.input, { letterSpacing: 8, fontWeight: '800', textAlign: 'center' }]}
               />
             </View>
 
             <View style={styles.field}>
-              <Text style={styles.label}>New Password</Text>
+              <Text style={styles.label}>New Password (min 8 chars)</Text>
               <TextInput
                 value={newPassword}
-                onChangeText={setNewPassword}
+                onChangeText={(v) => {
+                  setNewPassword(v);
+                  setError('');
+                }}
                 placeholder="Create a strong password"
                 placeholderTextColor="#94A3B8"
                 secureTextEntry
@@ -77,10 +143,15 @@ export const ForgotPasswordScreen: React.FC<{ navigation: any }> = ({ navigation
             </View>
 
             <TouchableOpacity
-              style={styles.emeraldBtn}
-              onPress={() => signIn(email || 'chinedu.okafor@example.com')}
+              style={[styles.emeraldBtn, loading && { opacity: 0.7 }]}
+              onPress={handleReset}
+              disabled={loading}
             >
-              <Text style={styles.btnText}>Reset Password &amp; Sign In ✓</Text>
+              {loading ? (
+                <ActivityIndicator color="#FFFFFF" />
+              ) : (
+                <Text style={styles.btnText}>Reset Password &amp; Sign In ✓</Text>
+              )}
             </TouchableOpacity>
           </View>
         )}
@@ -103,6 +174,14 @@ const styles = StyleSheet.create({
   badgeText: { color: '#0369A1', fontSize: 10.5, fontWeight: '800' },
   heading: { fontSize: 22, fontWeight: '800', color: COLORS.text },
   sub: { fontSize: 13, color: COLORS.muted, lineHeight: 19 },
+  errorBox: {
+    backgroundColor: '#FFF1F2',
+    borderWidth: 1,
+    borderColor: '#FECDD3',
+    borderRadius: 12,
+    padding: 12,
+  },
+  errorText: { color: '#BE123C', fontSize: 12.5, fontWeight: '700' },
   field: { marginTop: 4 },
   label: { fontSize: 12, fontWeight: '700', color: '#475569' },
   input: {

@@ -35,11 +35,11 @@ export const RegisterRolesScreen: React.FC<{ navigation: any }> = ({ navigation 
           <TouchableOpacity onPress={() => navigation.goBack()}>
             <Text style={styles.backText}>← Back</Text>
           </TouchableOpacity>
-          <Text style={styles.stepLabel}>Step 2 of 3</Text>
+          <Text style={styles.stepLabel}>Step 3 of 4</Text>
         </View>
 
         <View style={styles.progressTrack}>
-          <View style={[styles.progressFill, { width: '66%' }]} />
+          <View style={[styles.progressFill, { width: '75%' }]} />
         </View>
 
         <Text style={styles.heading}>Roles, Bio &amp; Sectors</Text>

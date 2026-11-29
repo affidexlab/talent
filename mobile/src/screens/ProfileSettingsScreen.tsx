@@ -14,7 +14,7 @@ import { COLORS, SUPPORT_EMAIL } from '../constants/theme';
 import { useTalent } from '../context/TalentContext';
 
 export const ProfileSettingsScreen: React.FC = () => {
-  const { profile, updateProfile, signOut } = useTalent();
+  const { profile, updateProfile, signOut, setShowQuickTour } = useTalent();
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
 
   const openDeletionEmail = () => {
@@ -79,6 +79,15 @@ export const ProfileSettingsScreen: React.FC = () => {
           <Text style={styles.infoText}>
             Signed in as {profile.email} ({profile.countryCode} {profile.phoneNumber})
           </Text>
+
+          <TouchableOpacity
+            style={styles.actionRow}
+            onPress={() => setShowQuickTour(true)}
+          >
+            <Text style={{ color: '#0284C7', fontSize: 13.5, fontWeight: '800' }}>
+              Replay Quick Tour →
+            </Text>
+          </TouchableOpacity>
 
           <TouchableOpacity
             style={styles.actionRow}

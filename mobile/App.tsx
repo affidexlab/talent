@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -12,6 +12,7 @@ import { OnboardingScreen } from './src/screens/OnboardingScreen';
 import { SignInScreen } from './src/screens/SignInScreen';
 import { ForgotPasswordScreen } from './src/screens/ForgotPasswordScreen';
 import { RegisterContactScreen } from './src/screens/RegisterContactScreen';
+import { VerifyEmailScreen } from './src/screens/VerifyEmailScreen';
 import { RegisterRolesScreen } from './src/screens/RegisterRolesScreen';
 import { RegisterVaultScreen } from './src/screens/RegisterVaultScreen';
 import { HomeDashboardScreen } from './src/screens/HomeDashboardScreen';
@@ -56,7 +57,15 @@ function MainTabs() {
 }
 
 function RootNavigator() {
-  const { isAuthenticated } = useTalent();
+  const { isAuthenticated, isLoadingSession } = useTalent();
+
+  if (isLoadingSession) {
+    return (
+      <View style={{ flex: 1, backgroundColor: COLORS.navy, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator size="large" color={COLORS.cyan} />
+      </View>
+    );
+  }
 
   return (
     <NavigationContainer>
@@ -68,6 +77,7 @@ function RootNavigator() {
           <Stack.Screen name="SignIn" component={SignInScreen} />
           <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
           <Stack.Screen name="RegisterContact" component={RegisterContactScreen} />
+          <Stack.Screen name="VerifyEmail" component={VerifyEmailScreen} />
           <Stack.Screen name="RegisterRoles" component={RegisterRolesScreen} />
           <Stack.Screen name="RegisterVault" component={RegisterVaultScreen} />
         </Stack.Navigator>

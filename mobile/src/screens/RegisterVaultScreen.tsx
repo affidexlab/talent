@@ -1,67 +1,121 @@
-import React from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import React, { useState } from 'react';
+import {
+  ActivityIndicator,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { COLORS } from '../constants/theme';
 import { useTalent } from '../context/TalentContext';
 
 export const RegisterVaultScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
-  const { profile, updateProfile, addCredential, completeRegistration } = useTalent();
+  const { profile, isAuthenticated, updateProfile, addCredential, saveFullProfile } = useTalent();
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [savedNotice, setSavedNotice] = useState('');
 
   const pickCV = async () => {
     const res = await DocumentPicker.getDocumentAsync({
-      type: ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+      type: [
+        'application/pdf',
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      ],
     });
     if (!res.canceled && res.assets?.[0]) {
-      updateProfile({ cvFileName: res.assets[0].name });
+      updateProfile({ cvFileName: res.assets[0].name, cvFileUrl: res.assets[0].uri });
+      setError('');
     }
   };
 
   const pickCredential = async () => {
     const res = await DocumentPicker.getDocumentAsync({ type: ['application/pdf', 'image/*'] });
     if (!res.canceled && res.assets?.[0]) {
-      addCredential({
+      await addCredential({
         id: `cred-${Date.now()}`,
         title: res.assets[0].name.replace(/\.[^/.]+$/, ''),
-        issuer: 'Uploaded Credential',
+        issuer: 'Uploaded Certificate',
         fileName: res.assets[0].name,
+        fileUrl: res.assets[0].uri,
         verified: false,
       });
     }
   };
 
-  return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={styles.topRow}>
-          <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Text style={styles.backText}>← Back</Text>
-          </TouchableOpacity>
-          <Text style={styles.stepLabel}>Step 3 of 3</Text>
-        </View>
+  const handleSave = async () => {
+    setError('');
+    setSavedNotice('');
+    if (!profile.cvFileName) {
+      setError('Please upload your Resume / CV (PDF or DOCX) before submitting.');
+      return;
+    }
+    setSaving(true);
+    const res = await saveFullProfile();
+    setSaving(false);
+    if (!res.ok) {
+      setError(res.error || 'Could not save profile. Please try again.');
+      return;
+    }
+    if (isAuthenticated) {
+      setSavedNotice('✓ Your CV Vault & profile have been updated.');
+    }
+  };
 
-        <View style={styles.progressTrack}>
-          <View style={[styles.progressFill, { width: '100%' }]} />
-        </View>
+  return (
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <ScrollView contentContainerStyle={styles.scroll}>
+        {!isAuthenticated && (
+          <>
+            <View style={styles.topRow}>
+              <TouchableOpacity onPress={() => navigation.goBack()}>
+                <Text style={styles.backText}>← Back</Text>
+              </TouchableOpacity>
+              <Text style={styles.stepLabel}>Step 4 of 4</Text>
+            </View>
+            <View style={styles.progressTrack}>
+              <View style={[styles.progressFill, { width: '100%' }]} />
+            </View>
+          </>
+        )}
 
         <Text style={styles.heading}>CV &amp; Credentials Vault</Text>
         <Text style={styles.sub}>
-          Upload your latest Resume/CV and supporting certificates (ICAN/ACCA, PMP, Microsoft/AWS, Degrees) to fast-track vetting.
+          Upload your latest Resume/CV and supporting certificates (ICAN/ACCA, PMP, Microsoft/AWS,
+          Degrees) to fast-track vetting.
         </Text>
 
-        {/* CV Upload Card */}
+        {Boolean(error) && (
+          <View style={styles.errorBox}>
+            <Text style={styles.errorText}>⚠️ {error}</Text>
+          </View>
+        )}
+
+        {Boolean(savedNotice) && (
+          <View style={styles.okBox}>
+            <Text style={styles.okText}>{savedNotice}</Text>
+          </View>
+        )}
+
         <TouchableOpacity style={styles.cvBox} onPress={pickCV} activeOpacity={0.85}>
           <View style={styles.pdfBadge}>
-            <Text style={styles.pdfText}>PDF</Text>
+            <Text style={styles.pdfText}>{profile.cvFileName ? 'PDF' : '↑'}</Text>
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.cvFileName}>{profile.cvFileName || 'Tap to upload Resume / CV'}</Text>
-            <Text style={styles.cvStatus}>✓ Ready for Affidex Global Talent Bank</Text>
+            <Text style={styles.cvFileName}>
+              {profile.cvFileName || 'Tap to upload your Resume / CV'}
+            </Text>
+            <Text style={styles.cvStatus}>
+              {profile.cvFileName ? '✓ Attached & ready to submit' : 'PDF or DOCX accepted'}
+            </Text>
           </View>
-          <Text style={styles.replaceText}>Replace</Text>
+          <Text style={styles.replaceText}>{profile.cvFileName ? 'Replace' : 'Browse'}</Text>
         </TouchableOpacity>
 
-        {/* Supporting Credentials */}
         <View style={styles.secHeader}>
           <Text style={styles.label}>Supporting Credentials ({profile.credentials.length})</Text>
           <TouchableOpacity onPress={pickCredential}>
@@ -69,27 +123,36 @@ export const RegisterVaultScreen: React.FC<{ navigation: any }> = ({ navigation 
           </TouchableOpacity>
         </View>
 
-        {profile.credentials.map((c) => (
-          <View key={c.id} style={styles.credCard}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.credTitle}>{c.title}</Text>
-              <Text style={styles.credMeta}>
-                {c.issuer} · {c.fileName}
-              </Text>
-            </View>
-            <View style={styles.uploadedPill}>
-              <Text style={styles.uploadedPillText}>{c.verified ? 'Verified' : 'Uploaded'}</Text>
-            </View>
+        {profile.credentials.length === 0 ? (
+          <View style={styles.emptyCred}>
+            <Text style={styles.emptyCredText}>
+              No certificates uploaded yet. Tap “+ Upload Cert” to add degrees, ICAN/ACCA, PMP, or
+              cloud certifications.
+            </Text>
           </View>
-        ))}
+        ) : (
+          profile.credentials.map((c) => (
+            <View key={c.id} style={styles.credCard}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.credTitle}>{c.title}</Text>
+                <Text style={styles.credMeta}>
+                  {c.issuer} · {c.fileName}
+                </Text>
+              </View>
+              <View style={styles.uploadedPill}>
+                <Text style={styles.uploadedPillText}>{c.verified ? 'Verified' : 'Uploaded'}</Text>
+              </View>
+            </View>
+          ))
+        )}
 
-        {/* Profile Links */}
         <View style={styles.field}>
           <Text style={styles.label}>LinkedIn Profile URL</Text>
           <TextInput
             value={profile.linkedinUrl}
             onChangeText={(v) => updateProfile({ linkedinUrl: v })}
-            placeholder="https://linkedin.com/in/..."
+            placeholder="https://linkedin.com/in/your-profile"
+            placeholderTextColor="#94A3B8"
             autoCapitalize="none"
             style={styles.input}
           />
@@ -100,14 +163,25 @@ export const RegisterVaultScreen: React.FC<{ navigation: any }> = ({ navigation 
           <TextInput
             value={profile.portfolioUrl}
             onChangeText={(v) => updateProfile({ portfolioUrl: v })}
-            placeholder="https://github.com/..."
+            placeholder="https://github.com/your-handle"
+            placeholderTextColor="#94A3B8"
             autoCapitalize="none"
             style={styles.input}
           />
         </View>
 
-        <TouchableOpacity style={styles.submitBtn} onPress={completeRegistration}>
-          <Text style={styles.submitBtnText}>Submit to Affidex Talent Bank ✓</Text>
+        <TouchableOpacity
+          style={[styles.submitBtn, saving && { opacity: 0.7 }]}
+          onPress={handleSave}
+          disabled={saving}
+        >
+          {saving ? (
+            <ActivityIndicator color="#FFFFFF" />
+          ) : (
+            <Text style={styles.submitBtnText}>
+              {isAuthenticated ? 'Save CV Vault Changes ✓' : 'Complete & Enter Talent Bank ✓'}
+            </Text>
+          )}
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
@@ -124,6 +198,22 @@ const styles = StyleSheet.create({
   progressFill: { height: '100%', backgroundColor: COLORS.emerald, borderRadius: 99 },
   heading: { fontSize: 22, fontWeight: '800', color: COLORS.text },
   sub: { fontSize: 13, color: COLORS.muted, lineHeight: 19 },
+  errorBox: {
+    backgroundColor: '#FFF1F2',
+    borderWidth: 1,
+    borderColor: '#FECDD3',
+    borderRadius: 12,
+    padding: 12,
+  },
+  errorText: { color: '#BE123C', fontSize: 12.5, fontWeight: '700' },
+  okBox: {
+    backgroundColor: '#ECFDF5',
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    borderRadius: 12,
+    padding: 12,
+  },
+  okText: { color: '#047857', fontSize: 12.5, fontWeight: '700' },
   cvBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -143,13 +233,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pdfText: { color: '#FFFFFF', fontWeight: '800', fontSize: 12 },
+  pdfText: { color: '#FFFFFF', fontWeight: '800', fontSize: 13 },
   cvFileName: { fontSize: 13.5, fontWeight: '800', color: COLORS.text },
   cvStatus: { fontSize: 11.5, fontWeight: '700', color: '#059669', marginTop: 2 },
   replaceText: { color: '#0284C7', fontSize: 12.5, fontWeight: '800' },
   secHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 },
   label: { fontSize: 12, fontWeight: '700', color: '#475569' },
   addCertText: { color: '#0284C7', fontSize: 12.5, fontWeight: '800' },
+  emptyCred: {
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 14,
+    padding: 14,
+  },
+  emptyCredText: { fontSize: 12, color: COLORS.muted, lineHeight: 18 },
   credCard: {
     flexDirection: 'row',
     alignItems: 'center',

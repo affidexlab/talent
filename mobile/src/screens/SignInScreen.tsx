@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import {
+  ActivityIndicator,
   Image,
   KeyboardAvoidingView,
   Platform,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -14,13 +16,32 @@ import { COLORS } from '../constants/theme';
 import { useTalent } from '../context/TalentContext';
 
 export const SignInScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
-  const { signIn } = useTalent();
-  const [identifier, setIdentifier] = useState('');
+  const { signInWithPassword } = useTalent();
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
   const handleLogin = async () => {
-    await signIn(identifier || 'chinedu.okafor@example.com');
+    setError('');
+    const trimmedEmail = email.trim().toLowerCase();
+    if (!trimmedEmail || !trimmedEmail.includes('@')) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+    if (!password || password.length < 6) {
+      setError('Please enter your password (minimum 6 characters).');
+      return;
+    }
+
+    setLoading(true);
+    const res = await signInWithPassword(trimmedEmail, password);
+    setLoading(false);
+
+    if (!res.ok) {
+      setError(res.error || 'Invalid email or password. Please try again.');
+    }
   };
 
   return (
@@ -29,67 +50,90 @@ export const SignInScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={{ flex: 1, justifyContent: 'space-between' }}
       >
-        <View>
-          <View style={styles.header}>
-            <TouchableOpacity onPress={() => navigation.goBack()}>
-              <Text style={styles.backText}>← Back</Text>
-            </TouchableOpacity>
-            <View style={styles.brandRow}>
-              <Image source={require('../../assets/icon.png')} style={styles.logo} />
+        <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'space-between' }}>
+          <View>
+            <View style={styles.header}>
+              <TouchableOpacity onPress={() => navigation.goBack()}>
+                <Text style={styles.backText}>← Back</Text>
+              </TouchableOpacity>
+              <View style={styles.brandRow}>
+                <Image source={require('../../assets/icon.png')} style={styles.logo} />
+                <View>
+                  <Text style={styles.kicker}>SECURE SIGN IN</Text>
+                  <Text style={styles.heading}>Sign In to Affidex</Text>
+                </View>
+              </View>
+            </View>
+
+            <View style={styles.form}>
+              {Boolean(error) && (
+                <View style={styles.errorBox}>
+                  <Text style={styles.errorText}>⚠️ {error}</Text>
+                </View>
+              )}
+
               <View>
-                <Text style={styles.kicker}>WELCOME BACK</Text>
-                <Text style={styles.heading}>Sign In to Affidex</Text>
+                <Text style={styles.label}>Email Address</Text>
+                <TextInput
+                  value={email}
+                  onChangeText={(v) => {
+                    setEmail(v);
+                    setError('');
+                  }}
+                  placeholder="you@example.com"
+                  placeholderTextColor="#94A3B8"
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  style={styles.input}
+                />
               </View>
+
+              <View>
+                <View style={styles.labelRow}>
+                  <Text style={styles.label}>Password</Text>
+                  <TouchableOpacity onPress={() => navigation.navigate('ForgotPassword')}>
+                    <Text style={styles.forgotLink}>Forgot Password?</Text>
+                  </TouchableOpacity>
+                </View>
+                <View style={styles.passWrap}>
+                  <TextInput
+                    value={password}
+                    onChangeText={(v) => {
+                      setPassword(v);
+                      setError('');
+                    }}
+                    placeholder="Enter your password"
+                    placeholderTextColor="#94A3B8"
+                    secureTextEntry={!showPass}
+                    style={[styles.input, { flex: 1, borderWidth: 0, marginTop: 0 }]}
+                  />
+                  <TouchableOpacity onPress={() => setShowPass(!showPass)} style={styles.showBtn}>
+                    <Text style={styles.showBtnText}>{showPass ? 'Hide' : 'Show'}</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              <TouchableOpacity
+                style={[styles.submitBtn, loading && { opacity: 0.7 }]}
+                onPress={handleLogin}
+                disabled={loading}
+              >
+                {loading ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.submitBtnText}>Sign In to Talent Bank →</Text>
+                )}
+              </TouchableOpacity>
             </View>
           </View>
 
-          <View style={styles.form}>
-            <View>
-              <Text style={styles.label}>Email or Phone Number</Text>
-              <TextInput
-                value={identifier}
-                onChangeText={setIdentifier}
-                placeholder="you@example.com or +234 803..."
-                placeholderTextColor="#94A3B8"
-                autoCapitalize="none"
-                style={styles.input}
-              />
-            </View>
-
-            <View>
-              <View style={styles.labelRow}>
-                <Text style={styles.label}>Password</Text>
-                <TouchableOpacity onPress={() => navigation.navigate('ForgotPassword')}>
-                  <Text style={styles.forgotLink}>Forgot Password?</Text>
-                </TouchableOpacity>
-              </View>
-              <View style={styles.passWrap}>
-                <TextInput
-                  value={password}
-                  onChangeText={setPassword}
-                  placeholder="Enter your password"
-                  placeholderTextColor="#94A3B8"
-                  secureTextEntry={!showPass}
-                  style={[styles.input, { flex: 1, borderWidth: 0, marginTop: 0 }]}
-                />
-                <TouchableOpacity onPress={() => setShowPass(!showPass)} style={styles.showBtn}>
-                  <Text style={styles.showBtnText}>{showPass ? 'Hide' : 'Show'}</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            <TouchableOpacity style={styles.submitBtn} onPress={handleLogin}>
-              <Text style={styles.submitBtnText}>Sign In to Talent Bank →</Text>
+          <View style={styles.footer}>
+            <Text style={styles.footerText}>New to Affidex Global? </Text>
+            <TouchableOpacity onPress={() => navigation.navigate('RegisterContact')}>
+              <Text style={styles.footerLink}>Create Talent Profile</Text>
             </TouchableOpacity>
           </View>
-        </View>
-
-        <View style={styles.footer}>
-          <Text style={styles.footerText}>New to Affidex Global? </Text>
-          <TouchableOpacity onPress={() => navigation.navigate('RegisterContact')}>
-            <Text style={styles.footerLink}>Create Talent Profile</Text>
-          </TouchableOpacity>
-        </View>
+        </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -112,6 +156,14 @@ const styles = StyleSheet.create({
   kicker: { color: '#7DD3FC', fontSize: 10.5, fontWeight: '800', letterSpacing: 1.2 },
   heading: { color: '#FFFFFF', fontSize: 22, fontWeight: '800' },
   form: { padding: 22, gap: 16 },
+  errorBox: {
+    backgroundColor: '#FFF1F2',
+    borderWidth: 1,
+    borderColor: '#FECDD3',
+    borderRadius: 12,
+    padding: 12,
+  },
+  errorText: { color: '#BE123C', fontSize: 12.5, fontWeight: '700' },
   labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   label: { fontSize: 12, fontWeight: '700', color: '#475569' },
   forgotLink: { fontSize: 12, fontWeight: '700', color: '#0284C7' },
