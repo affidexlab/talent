@@ -26,14 +26,7 @@
     },
     "plugins": [
       "expo-document-picker",
-      [
-        "expo-build-properties",
-        {
-          "android": {
-            "kotlinVersion": "1.9.25"
-          }
-        }
-      ]
+      "./plugins/withKotlinVersion"
     ],
     "extra": {
       "website": "https://affidexglobal.com",
