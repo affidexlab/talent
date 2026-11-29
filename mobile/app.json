@@ -2,6 +2,7 @@
   "expo": {
     "name": "Affidex Talent",
     "slug": "affidex-talent",
+    "owner": "affidex",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -29,7 +30,10 @@
     ],
     "extra": {
       "website": "https://affidexglobal.com",
-      "supportEmail": "hello@affidexglobal.com"
+      "supportEmail": "hello@affidexglobal.com",
+      "eas": {
+        "projectId": "a23ef244-74c3-4647-89de-0a2424f401f9"
+      }
     }
   }
 }
